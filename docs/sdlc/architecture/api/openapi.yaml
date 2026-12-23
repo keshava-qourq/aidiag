@@ -2,6 +2,783 @@
 openapi: 3.1.0
 info:
   title: AIdiag
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /admin/generate:
+    post:
+      summary: Enqueue the reproducible synthetic data generator in persona or cohort
+        mode with a fixed seed.
+      description: Enqueue the reproducible synthetic data generator in persona or
+        cohort mode with a fixed seed.
+      operationId: post_admin_generate
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ mode: ''personas''|''cohort'', seed: integer, cohort_size?:
+                integer }'
+      responses:
+        '200':
+          description: '{ job_id: string, status: ''queued'' }'
+      security:
+      - bearerAuth: []
+  /cases/{patient_id}/decision:
+    post:
+      summary: Capture a clinician decision of agree, disagree or need more info with
+        a reason, stored for later tuning with no retrain
+      description: Capture a clinician decision of agree, disagree or need more info
+        with a reason, stored for later tuning with no retraining triggered.
+      operationId: post_cases_patient_id_decision
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ decision: ''agree''|''disagree''|''need_more_info'',
+                reason: string }'
+      responses:
+        '200':
+          description: '{ stored: true }'
+      security:
+      - bearerAuth: []
+  /cases/{patient_id}/full-packet:
+    get:
+      summary: 'Rheumatologist view: the case summary plus full timeline, lab values
+        and imaging reports in one response.'
+      description: 'Rheumatologist view: the case summary plus full timeline, lab
+        values and imaging reports in one response.'
+      operationId: get_cases_patient_id_full_packet
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ summary: {...}, timeline: [...], labs: [...], imaging: [...]
+            }'
+      security:
+      - bearerAuth: []
+  /cases/{patient_id}/odyssey-replay:
+    get:
+      summary: Side-by-side real-world vs copilot journey for a hero persona with
+        the computed lead time.
+      description: Side-by-side real-world vs copilot journey for a hero persona with
+        the computed lead time.
+      operationId: get_cases_patient_id_odyssey_replay
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ real_world: [...], copilot: [...], lead_time_days: integer
+            }'
+      security:
+      - bearerAuth: []
+  /cases/{patient_id}/outcome:
+    post:
+      summary: Record a post-workup outcome on a flagged case; stored and lowers the
+        risk tier accordingly.
+      description: Record a post-workup outcome on a flagged case; stored and lowers
+        the risk tier accordingly.
+      operationId: post_cases_patient_id_outcome
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ outcome: ''confirmed''|''ruled_out'', details: object
+                }'
+      responses:
+        '200':
+          description: '{ stored: true, lowered_tier?: string }'
+      security:
+      - bearerAuth: []
+  /cases/{patient_id}/summary:
+    get:
+      summary: 'One-page clinician case summary: tier, ML score field, top evidence
+        linked to source, evidence for/against, conflicting '
+      description: 'One-page clinician case summary: tier, ML score field, top evidence
+        linked to source, evidence for/against, conflicting labels, criteria met/missing
+        and suggested workup.'
+      operationId: get_cases_patient_id_summary
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ risk_tier, ml_risk_score_display, criteria: [...], evidence_for:
+            [...], evidence_against: [...], conflicting_labels: [...], suggested_workup:
+            [...], what_we_need?: [...] }'
+      security:
+      - bearerAuth: []
+  /condition-packs:
+    get:
+      summary: List available condition packs (only the axSpA pack in this release)
+        and reload the active pack after a config change.
+      description: List available condition packs (only the axSpA pack in this release)
+        and reload the active pack after a config change.
+      operationId: get_condition_packs
+      parameters: []
+      responses:
+        '200':
+          description: '{ packs: [{ code, name, version, is_active }] }'
+      security:
+      - bearerAuth: []
+  /intake/answers/{question_key}:
+    put:
+      summary: Save or update one intake answer so navigation back and forth never
+        loses entries.
+      description: Save or update one intake answer so navigation back and forth never
+        loses entries.
+      operationId: put_intake_answers_question_key
+      parameters:
+      - name: question_key
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ answer: object }'
+      responses:
+        '200':
+          description: '{ saved: true }'
+      security:
+      - bearerAuth: []
+  /intake/questions:
+    get:
+      summary: Return intake questions one-per-screen with 'why we ask' copy, read
+        from the active condition pack.
+      description: Return intake questions one-per-screen with 'why we ask' copy,
+        read from the active condition pack.
+      operationId: get_intake_questions
+      parameters: []
+      responses:
+        '200':
+          description: '{ questions: [{ question_key, prompt, why_we_ask, input_type
+            }] }'
+      security:
+      - bearerAuth: []
+  /intake/submit:
+    post:
+      summary: Submit the intake; stores answers, adds timeline events tagged You
+        told us, and makes them available to the engine and v
+      description: Submit the intake; stores answers, adds timeline events tagged
+        You told us, and makes them available to the engine and visit-prep.
+      operationId: post_intake_submit
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{}'
+      responses:
+        '200':
+          description: '{ submitted: true, timeline_events_added: integer }'
+      security:
+      - bearerAuth: []
+  /jobs/{job_id}:
+    get:
+      summary: Poll a background job's status for the demo ingest-to-summary flow.
+      description: Poll a background job's status for the demo ingest-to-summary flow.
+      operationId: get_jobs_job_id
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ job_id, status: ''queued''|''running''|''done''|''failed'',
+            message?: string }'
+      security:
+      - bearerAuth: []
+  /patient/update:
+    get:
+      summary: Return the patient's plain-language, non-alarming post-workup update
+        of what was ruled out, with no score or named disea
+      description: Return the patient's plain-language, non-alarming post-workup update
+        of what was ruled out, with no score or named disease.
+      operationId: get_patient_update
+      parameters: []
+      responses:
+        '200':
+          description: '{ summary: string, ruled_out: [...] }'
+      security:
+      - bearerAuth: []
+  /patients/{patient_id}/ingest:
+    post:
+      summary: Enqueue ingestion of the persona's FHIR bundle and claims into the
+        unified timeline and trigger engine evaluation.
+      description: Enqueue ingestion of the persona's FHIR bundle and claims into
+        the unified timeline and trigger engine evaluation.
+      operationId: post_patients_patient_id_ingest
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{}'
+      responses:
+        '200':
+          description: '{ job_id: string, status: ''queued'' }'
+      security:
+      - bearerAuth: []
+  /patients/{patient_id}/timeline:
+    get:
+      summary: Return the merged, dated, provenance-tagged timeline with gap markers;
+        patient-role responses carry no score, tier or na
+      description: Return the merged, dated, provenance-tagged timeline with gap markers;
+        patient-role responses carry no score, tier or named disease.
+      operationId: get_patients_patient_id_timeline
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ events: [{ id, event_date, event_type, title, provenance_tag,
+            is_gap_marker, signals: [...] }] }'
+      security:
+      - bearerAuth: []
+  /personas:
+    get:
+      summary: List the synthetic personas available to start a session.
+      description: List the synthetic personas available to start a session.
+      operationId: get_personas
+      parameters: []
+      responses:
+        '200':
+          description: '{ personas: [{ persona_code, display_name, scripted_journey
+            }] }'
+  /sessions:
+    post:
+      summary: 'Start a session from an invite link or persona selection; returns
+        an opaque bearer token in the body, its role (patient '
+      description: Start a session from an invite link or persona selection; returns
+        an opaque bearer token in the body, its role (patient or clinician), expiry
+        and anchored patient.
+      operationId: post_sessions
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ invite_token?: string, persona_code?: string, role:
+                ''patient''|''clinician'' }'
+      responses:
+        '200':
+          description: '{ token: string, role: string, patient_id: string, expires_at:
+            string }'
+  /sessions/signout:
+    post:
+      summary: End the current session; revokes the token server-side so the persona
+        data is no longer reachable.
+      description: End the current session; revokes the token server-side so the persona
+        data is no longer reachable.
+      operationId: post_sessions_signout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{}'
+      responses:
+        '200':
+          description: '{ ended: true }'
+      security:
+      - bearerAuth: []
+  /visit-prep:
+    get:
+      summary: Return the plain-language visit-prep sheet (history, patterns to raise,
+        questions to ask) with no score, tier or named d
+      description: Return the plain-language visit-prep sheet (history, patterns to
+        raise, questions to ask) with no score, tier or named disease.
+      operationId: get_visit_prep
+      parameters: []
+      responses:
+        '200':
+          description: '{ summary: string, patterns: [...], questions: [...] }'
+      security:
+      - bearerAuth: []
+  /visit-prep/share:
+    post:
+      summary: Create a shareable link and QR image (stored in S3) for the case; opening
+        the link loads the clinician view.
+      description: Create a shareable link and QR image (stored in S3) for the case;
+        opening the link loads the clinician view.
+      operationId: post_visit_prep_share
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{}'
+      responses:
+        '200':
+          description: '{ share_url: string, qr_url: string }'
+      security:
+      - bearerAuth: []
+  /worklist:
+    get:
+      summary: Clinician worklist of evaluated patients sorted by risk tier, each
+        row with a one-line reason and reachable-history indi
+      description: Clinician worklist of evaluated patients sorted by risk tier, each
+        row with a one-line reason and reachable-history indicator; Insufficient history
+        shown as its own status.
+      operationId: get_worklist
+      parameters: []
+      responses:
+        '200':
+          description: '{ rows: [{ patient_id, risk_tier, one_line_reason, reachable_history_level
+            }] }'
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    personas:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_code:
+          type: string
+        display_name:
+          type: string
+        scripted_journey:
+          type: string
+        ground_truth_label:
+          type: string
+        is_cohort_member:
+          type: boolean
+        generation_seed:
+          type: string
+      required:
+      - id
+      - persona_code
+      - display_name
+      - scripted_journey
+      - is_cohort_member
+    patients:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        persona_id:
+          type: string
+          format: uuid
+        synthetic_identifier:
+          type: string
+        ml_risk_score:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - persona_id
+      - synthetic_identifier
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        role:
+          type: string
+        patient_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - token
+      - role
+      - created_at
+      - expires_at
+    source_records:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        fhir_resource_type:
+          type: string
+        raw:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - kind
+      - raw
+      - created_at
+    timeline_events:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        source_record_id:
+          type: string
+          format: uuid
+        event_date:
+          type: string
+          format: date
+        event_type:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        provenance_tag:
+          type: string
+        is_gap_marker:
+          type: boolean
+      required:
+      - id
+      - patient_id
+      - source_record_id
+      - event_date
+      - event_type
+      - title
+      - provenance_tag
+      - is_gap_marker
+    signals:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        timeline_event_id:
+          type: string
+          format: uuid
+        source_record_id:
+          type: string
+          format: uuid
+        signal_type:
+          type: string
+        present:
+          type: boolean
+        evidence_text:
+          type: string
+        confidence:
+          type: number
+        extracted_by:
+          type: string
+      required:
+      - id
+      - timeline_event_id
+      - source_record_id
+      - signal_type
+      - present
+      - extracted_by
+    intake_answers:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        question_key:
+          type: string
+        answer:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - session_id
+      - question_key
+      - answer
+      - updated_at
+    condition_packs:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        config:
+          type: string
+        is_active:
+          type: boolean
+      required:
+      - id
+      - code
+      - name
+      - version
+      - config
+      - is_active
+    evaluations:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        condition_pack_id:
+          type: string
+          format: uuid
+        risk_tier:
+          type: string
+        one_line_reason:
+          type: string
+        reachable_history_level:
+          type: string
+        ml_risk_score_display:
+          type: string
+        what_we_need:
+          type: string
+        lead_time_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - condition_pack_id
+      - risk_tier
+      - one_line_reason
+      - reachable_history_level
+      - created_at
+    criteria_results:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        criterion_code:
+          type: string
+        status:
+          type: string
+        source_record_ids:
+          type: string
+      required:
+      - id
+      - evaluation_id
+      - criterion_code
+      - status
+    evidence_items:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        direction:
+          type: string
+        description:
+          type: string
+        source_record_id:
+          type: string
+          format: uuid
+        is_top_evidence:
+          type: boolean
+      required:
+      - id
+      - evaluation_id
+      - direction
+      - description
+      - source_record_id
+      - is_top_evidence
+    conflicting_labels:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        reason:
+          type: string
+        source_record_id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - evaluation_id
+      - label
+      - reason
+    suggested_workup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        item:
+          type: string
+        reason:
+          type: string
+      required:
+      - id
+      - evaluation_id
+      - item
+      - reason
+    clinician_decisions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        decision:
+          type: string
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - evaluation_id
+      - session_id
+      - decision
+      - reason
+      - created_at
+    workup_outcomes:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluation_id:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+        details:
+          type: string
+        lowered_tier:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - evaluation_id
+      - outcome
+      - created_at
+    visit_prep_shares:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        share_token:
+          type: string
+        sheet_object_key:
+          type: string
+        qr_object_key:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - share_token
+      - created_at

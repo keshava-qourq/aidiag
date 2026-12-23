@@ -7,7 +7,28 @@ _No routes found._
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
-_Code matches the designed API._
+**Designed but missing:**
+
+- GET /cases/{patient_id}/full-packet
+- GET /cases/{patient_id}/odyssey-replay
+- GET /cases/{patient_id}/summary
+- GET /condition-packs
+- GET /intake/questions
+- GET /jobs/{job_id}
+- GET /patient/update
+- GET /patients/{patient_id}/timeline
+- GET /personas
+- GET /visit-prep
+- GET /worklist
+- POST /admin/generate
+- POST /cases/{patient_id}/decision
+- POST /cases/{patient_id}/outcome
+- POST /intake/submit
+- POST /patients/{patient_id}/ingest
+- POST /sessions
+- POST /sessions/signout
+- POST /visit-prep/share
+- PUT /intake/answers/{question_key}
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
